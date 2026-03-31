@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MD Reader</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.6/marked.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=JetBrains+Mono:wght@300;400;500&family=Lato:wght@300;400;700&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e29;
+    --border: #252a38;
+    --accent: #5b8af5;
+    --accent2: #a78bfa;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --code-bg: #0a0c12;
+    --green: #34d399;
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Lato', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* Background grain */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(13,15,20,0.85);
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    letter-spacing: 0.05em;
+    color: var(--text);
+  }
+
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    box-shadow: 0 0 16px rgba(91,138,245,0.3);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .file-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 4px 10px;
+    background: var(--surface2);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+
+  .file-name.active {
+    color: var(--green);
+    border-color: rgba(52,211,153,0.3);
+    background: rgba(52,211,153,0.05);
+  }
+
+  .btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+
+  .btn:hover {
+    background: var(--border);
+    color: var(--text);
+  }
+
+  .btn.primary {
+    background: rgba(91,138,245,0.1);
+    border-color: rgba(91,138,245,0.4);
+    color: var(--accent);
+  }
+
+  .btn.primary:hover {
+    background: rgba(91,138,245,0.2);
+    border-color: var(--accent);
+  }
+
+  main {
+    flex: 1;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+  }
+
+  /* DROP ZONE */
+  #drop-zone {
+    width: 100%;
+    max-width: 640px;
+    border: 2px dashed var(--border);
+    border-radius: 20px;
+    padding: 72px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    background: radial-gradient(ellipse at 50% 80%, rgba(91,138,245,0.04) 0%, transparent 70%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  #drop-zone::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, transparent 30%, rgba(91,138,245,0.1) 50%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  #drop-zone:hover::before,
+  #drop-zone.dragover::before {
+    opacity: 1;
+  }
+
+  #drop-zone:hover {
+    border-color: rgba(91,138,245,0.5);
+    transform: scale(1.01);
+    background: radial-gradient(ellipse at 50% 80%, rgba(91,138,245,0.08) 0%, transparent 70%);
+  }
+
+  #drop-zone.dragover {
+    border-color: var(--accent);
+    transform: scale(1.02);
+    background: radial-gradient(ellipse at 50% 50%, rgba(91,138,245,0.12) 0%, transparent 70%);
+    box-shadow: 0 0 40px rgba(91,138,245,0.15), inset 0 0 40px rgba(91,138,245,0.05);
+  }
+
+  .drop-icon {
+    width: 72px; height: 72px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(91,138,245,0.15), rgba(167,139,250,0.15));
+    border: 1px solid rgba(91,138,245,0.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    margin-bottom: 24px;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    z-index: 1;
+  }
+
+  #drop-zone:hover .drop-icon,
+  #drop-zone.dragover .drop-icon {
+    transform: translateY(-4px) scale(1.05);
+  }
+
+  .drop-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    color: var(--text);
+    margin-bottom: 10px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .drop-subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 28px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .drop-or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 280px;
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .drop-or span {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.1em;
+    white-space: nowrap;
+  }
+
+  .drop-or::before,
+  .drop-or::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .browse-btn {
+    position: relative;
+    z-index: 1;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 10px 24px;
+    background: linear-gradient(135deg, rgba(91,138,245,0.15), rgba(167,139,250,0.1));
+    border: 1px solid rgba(91,138,245,0.35);
+    color: var(--accent);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+
+  .browse-btn:hover {
+    background: linear-gradient(135deg, rgba(91,138,245,0.25), rgba(167,139,250,0.15));
+    border-color: var(--accent);
+    box-shadow: 0 0 20px rgba(91,138,245,0.2);
+  }
+
+  .drop-formats {
+    margin-top: 20px;
+    display: flex;
+    gap: 8px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .format-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+  }
+
+  /* READER */
+  #reader {
+    display: none;
+    width: 100%;
+    max-width: 860px;
+    animation: fadeSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reader-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .reader-toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #ff5f57; }
+  .dot-y { background: #ffbd2e; }
+  .dot-g { background: #28c840; }
+
+  .reader-file {
+    margin-left: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .content-wrapper {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    padding: 48px 56px;
+    max-height: 72vh;
+    overflow-y: auto;
+  }
+
+  .content-wrapper::-webkit-scrollbar { width: 6px; }
+  .content-wrapper::-webkit-scrollbar-track { background: transparent; }
+  .content-wrapper::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  .content-wrapper::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  /* MARKDOWN STYLES */
+  #markdown-output {
+    line-height: 1.8;
+    font-size: 15.5px;
+    color: var(--text);
+  }
+
+  #markdown-output h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.4em;
+    color: var(--text);
+    margin: 0 0 20px;
+    line-height: 1.2;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+  }
+
+  #markdown-output h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.75em;
+    color: var(--text);
+    margin: 2em 0 0.75em;
+    line-height: 1.3;
+  }
+
+  #markdown-output h3 {
+    font-size: 1.2em;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 1.75em 0 0.6em;
+    letter-spacing: 0.01em;
+  }
+
+  #markdown-output h4, #markdown-output h5, #markdown-output h6 {
+    font-size: 1em;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin: 1.5em 0 0.5em;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-size: 0.85em;
+  }
+
+  #markdown-output p {
+    margin: 0 0 1.1em;
+    color: #cbd5e1;
+  }
+
+  #markdown-output a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(91,138,245,0.3);
+    transition: border-color 0.2s;
+  }
+
+  #markdown-output a:hover {
+    border-color: var(--accent);
+  }
+
+  #markdown-output strong {
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  #markdown-output em {
+    color: var(--accent2);
+    font-style: italic;
+  }
+
+  #markdown-output code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85em;
+    background: var(--code-bg);
+    color: var(--accent2);
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  #markdown-output pre {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    margin: 1.5em 0;
+    position: relative;
+  }
+
+  #markdown-output pre::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 10px; right: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  #markdown-output pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 13px;
+    color: #94a3b8;
+    line-height: 1.7;
+  }
+
+  #markdown-output blockquote {
+    border-left: 3px solid var(--accent);
+    margin: 1.5em 0;
+    padding: 12px 20px;
+    background: rgba(91,138,245,0.05);
+    border-radius: 0 8px 8px 0;
+    color: #94a3b8;
+    font-style: italic;
+  }
+
+  #markdown-output ul, #markdown-output ol {
+    padding-left: 1.6em;
+    margin: 0.75em 0 1.1em;
+  }
+
+  #markdown-output li {
+    margin: 0.35em 0;
+    color: #cbd5e1;
+  }
+
+  #markdown-output li::marker {
+    color: var(--accent);
+  }
+
+  #markdown-output table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.5em 0;
+    font-size: 14px;
+  }
+
+  #markdown-output th {
+    background: var(--surface2);
+    color: var(--text);
+    font-weight: 700;
+    padding: 10px 14px;
+    text-align: left;
+    border: 1px solid var(--border);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  #markdown-output td {
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    color: #94a3b8;
+  }
+
+  #markdown-output tr:hover td {
+    background: rgba(255,255,255,0.02);
+  }
+
+  #markdown-output hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2em 0;
+  }
+
+  #markdown-output img {
+    max-width: 100%;
+    border-radius: 8px;
+    margin: 1em 0;
+    border: 1px solid var(--border);
+  }
+
+  /* Checkbox lists */
+  #markdown-output input[type="checkbox"] {
+    accent-color: var(--accent);
+    margin-right: 6px;
+  }
+
+  /* TOC progress */
+  .progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    z-index: 100;
+    transition: width 0.1s;
+    box-shadow: 0 0 8px rgba(91,138,245,0.5);
+  }
+
+  /* Stats bar */
+  .stats-bar {
+    display: flex;
+    gap: 20px;
+    padding: 10px 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+  }
+
+  .stat { display: flex; align-items: center; gap: 5px; }
+  .stat-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+
+  /* Notification */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 12px 20px;
+    background: var(--surface2);
+    border: 1px solid var(--green);
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--green);
+    z-index: 100;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  #file-input { display: none; }
+
+  /* Empty state animation */
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  #drop-zone:not(.dragover) .drop-icon {
+    animation: float 3s ease-in-out infinite;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    header { padding: 14px 16px; }
+    .content-wrapper { padding: 28px 20px; }
+    #markdown-output h1 { font-size: 1.8em; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progress-bar" style="width:0"></div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">◈</div>
+    MD Reader
+  </div>
+  <div class="header-actions">
+    <span class="file-name" id="header-file">aucun fichier ouvert</span>
+    <button class="btn primary" id="new-file-btn" style="display:none" onclick="resetReader()">← nouveau fichier</button>
+  </div>
+</header>
+
+<main>
+  <!-- DROP ZONE -->
+  <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+    <div class="drop-icon">◈</div>
+    <div class="drop-title">Glisse ton fichier ici</div>
+    <div class="drop-subtitle">
+      Dépose un fichier Markdown pour le lire<br>avec une mise en forme soignée
+    </div>
+    <div class="drop-or"><span>ou</span></div>
+    <label class="browse-btn" onclick="event.stopPropagation(); document.getElementById('file-input').click()">
+      parcourir les fichiers
+    </label>
+    <div class="drop-formats">
+      <span class="format-tag">.md</span>
+      <span class="format-tag">.markdown</span>
+      <span class="format-tag">.mdown</span>
+      <span class="format-tag">.mkd</span>
+    </div>
+  </div>
+
+  <!-- READER -->
+  <div id="reader">
+    <div class="reader-toolbar">
+      <div class="reader-toolbar-left">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+        <span class="reader-file" id="reader-file-name">—</span>
+      </div>
+      <div style="display:flex; gap:8px">
+        <button class="btn" id="copy-btn">copier le texte</button>
+        <button class="btn primary" onclick="resetReader()">← retour</button>
+      </div>
+    </div>
+    <div class="content-wrapper" id="content-wrapper">
+      <div id="markdown-output"></div>
+    </div>
+    <div class="stats-bar" id="stats-bar">
+      <span class="stat"><span class="stat-dot"></span><span id="stat-words">0 mots</span></span>
+      <span class="stat"><span class="stat-dot" style="background:var(--accent2)"></span><span id="stat-lines">0 lignes</span></span>
+      <span class="stat"><span class="stat-dot" style="background:var(--green)"></span><span id="stat-time">0 min de lecture</span></span>
+    </div>
+  </div>
+</main>
+
+<input type="file" id="file-input" accept=".md,.markdown,.mdown,.mkd,.txt">
+<div class="toast" id="toast"></div>
+
+<script>
+const dropZone = document.getElementById('drop-zone');
+const reader = document.getElementById('reader');
+const fileInput = document.getElementById('file-input');
+const progressBar = document.getElementById('progress-bar');
+const contentWrapper = document.getElementById('content-wrapper');
+
+// Configure marked
+marked.setOptions({
+  breaks: true,
+  gfm: true,
+  tables: true,
+});
+
+// Custom renderer
+const renderer = new marked.Renderer();
+renderer.code = (code, lang) => {
+  const langAttr = lang ? ` data-lang="${lang}"` : '';
+  return `<pre${langAttr}><code>${escapeHtml(code)}</code></pre>`;
+};
+
+marked.use({ renderer });
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function loadMarkdown(text, filename) {
+  const output = document.getElementById('markdown-output');
+  output.innerHTML = marked.parse(text);
+
+  // Stats
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const lines = text.split('\n').length;
+  const readTime = Math.max(1, Math.round(words / 200));
+  document.getElementById('stat-words').textContent = `${words.toLocaleString('fr')} mots`;
+  document.getElementById('stat-lines').textContent = `${lines.toLocaleString('fr')} lignes`;
+  document.getElementById('stat-time').textContent = `~${readTime} min de lecture`;
+
+  // File names
+  document.getElementById('reader-file-name').textContent = filename;
+  const hf = document.getElementById('header-file');
+  hf.textContent = filename;
+  hf.classList.add('active');
+
+  // Show/hide
+  dropZone.style.display = 'none';
+  reader.style.display = 'block';
+  document.getElementById('new-file-btn').style.display = 'inline-flex';
+
+  showToast('✓ ' + filename + ' chargé');
+}
+
+function resetReader() {
+  dropZone.style.display = 'flex';
+  reader.style.display = 'none';
+  document.getElementById('new-file-btn').style.display = 'none';
+  const hf = document.getElementById('header-file');
+  hf.textContent = 'aucun fichier ouvert';
+  hf.classList.remove('active');
+  progressBar.style.width = '0';
+  fileInput.value = '';
+}
+
+function readFile(file) {
+  if (!file) return;
+  const validExts = ['.md', '.markdown', '.mdown', '.mkd', '.txt'];
+  const ext = '.' + file.name.split('.').pop().toLowerCase();
+  if (!validExts.includes(ext)) {
+    showToast('⚠ Format non supporté');
+    return;
+  }
+  const fr = new FileReader();
+  fr.onload = e => loadMarkdown(e.target.result, file.name);
+  fr.readAsText(file, 'UTF-8');
+}
+
+// Drag events
+dropZone.addEventListener('dragenter', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragover',  e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', e => {
+  if (!dropZone.contains(e.relatedTarget)) dropZone.classList.remove('dragover');
+});
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  readFile(file);
+});
+
+// Also accept drop on document
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  if (reader.style.display === 'block') {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file) readFile(file);
+  }
+});
+
+// File input
+fileInput.addEventListener('change', e => readFile(e.target.files[0]));
+
+// Scroll progress
+contentWrapper.addEventListener('scroll', () => {
+  const el = contentWrapper;
+  const pct = el.scrollTop / (el.scrollHeight - el.clientHeight) * 100;
+  progressBar.style.width = pct + '%';
+});
+
+// Copy button
+document.getElementById('copy-btn').addEventListener('click', () => {
+  const text = document.getElementById('markdown-output').innerText;
+  navigator.clipboard.writeText(text).then(() => showToast('✓ Texte copié'));
+});
+
+// Keyboard shortcut
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && reader.style.display === 'block') resetReader();
+});
+</script>
+</body>
+</html>
