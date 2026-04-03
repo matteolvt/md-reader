@@ -34,7 +34,6 @@
     overflow-x: hidden;
   }
 
-  /* Background grain */
   body::before {
     content: '';
     position: fixed;
@@ -138,13 +137,66 @@
     padding: 40px 24px;
   }
 
+  /* TABS */
+  .input-panel {
+    width: 100%;
+    max-width: 640px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0;
+  }
+
+  .tab {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 10px 20px;
+    cursor: pointer;
+    color: var(--text-muted);
+    border: 1px solid transparent;
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    background: transparent;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+    position: relative;
+    bottom: -1px;
+  }
+
+  .tab:hover {
+    color: var(--text);
+    background: var(--surface2);
+  }
+
+  .tab.active {
+    color: var(--accent);
+    background: var(--surface);
+    border-color: var(--border);
+    border-bottom-color: var(--surface);
+  }
+
+  .tab-content {
+    display: none;
+  }
+
+  .tab-content.active {
+    display: block;
+    animation: fadeSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
   /* DROP ZONE */
   #drop-zone {
     width: 100%;
-    max-width: 640px;
     border: 2px dashed var(--border);
-    border-radius: 20px;
-    padding: 72px 40px;
+    border-top: none;
+    border-radius: 0 0 20px 20px;
+    padding: 56px 40px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -173,13 +225,11 @@
 
   #drop-zone:hover {
     border-color: rgba(91,138,245,0.5);
-    transform: scale(1.01);
     background: radial-gradient(ellipse at 50% 80%, rgba(91,138,245,0.08) 0%, transparent 70%);
   }
 
   #drop-zone.dragover {
     border-color: var(--accent);
-    transform: scale(1.02);
     background: radial-gradient(ellipse at 50% 50%, rgba(91,138,245,0.12) 0%, transparent 70%);
     box-shadow: 0 0 40px rgba(91,138,245,0.15), inset 0 0 40px rgba(91,138,245,0.05);
   }
@@ -195,6 +245,10 @@
     transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
     position: relative;
     z-index: 1;
+  }
+
+  #drop-zone:not(.dragover) .drop-icon {
+    animation: float 3s ease-in-out infinite;
   }
 
   #drop-zone:hover .drop-icon,
@@ -285,6 +339,101 @@
     border: 1px solid var(--border);
     color: var(--text-muted);
     letter-spacing: 0.08em;
+  }
+
+  /* PASTE ZONE */
+  #paste-zone {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 20px 20px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  #md-input {
+    width: 100%;
+    min-height: 260px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    padding: 16px 18px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+    caret-color: var(--accent);
+  }
+
+  #md-input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.6;
+  }
+
+  #md-input:focus {
+    border-color: rgba(91,138,245,0.5);
+    box-shadow: 0 0 0 3px rgba(91,138,245,0.08);
+  }
+
+  .paste-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .paste-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+  }
+
+  .paste-hint kbd {
+    display: inline-block;
+    padding: 2px 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .render-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 10px 24px;
+    background: linear-gradient(135deg, rgba(91,138,245,0.15), rgba(167,139,250,0.1));
+    border: 1px solid rgba(91,138,245,0.35);
+    color: var(--accent);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+
+  .render-btn:hover {
+    background: linear-gradient(135deg, rgba(91,138,245,0.25), rgba(167,139,250,0.15));
+    border-color: var(--accent);
+    box-shadow: 0 0 20px rgba(91,138,245,0.2);
+  }
+
+  .render-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .char-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
   }
 
   /* READER */
@@ -378,19 +527,15 @@
   }
 
   #markdown-output h4, #markdown-output h5, #markdown-output h6 {
-    font-size: 1em;
+    font-size: 0.85em;
     font-weight: 700;
     color: var(--text-muted);
     margin: 1.5em 0 0.5em;
     text-transform: uppercase;
     letter-spacing: 0.08em;
-    font-size: 0.85em;
   }
 
-  #markdown-output p {
-    margin: 0 0 1.1em;
-    color: #cbd5e1;
-  }
+  #markdown-output p { margin: 0 0 1.1em; color: #cbd5e1; }
 
   #markdown-output a {
     color: var(--accent);
@@ -399,19 +544,9 @@
     transition: border-color 0.2s;
   }
 
-  #markdown-output a:hover {
-    border-color: var(--accent);
-  }
-
-  #markdown-output strong {
-    font-weight: 700;
-    color: var(--text);
-  }
-
-  #markdown-output em {
-    color: var(--accent2);
-    font-style: italic;
-  }
+  #markdown-output a:hover { border-color: var(--accent); }
+  #markdown-output strong { font-weight: 700; color: var(--text); }
+  #markdown-output em { color: var(--accent2); font-style: italic; }
 
   #markdown-output code {
     font-family: 'JetBrains Mono', monospace;
@@ -463,26 +598,11 @@
     font-style: italic;
   }
 
-  #markdown-output ul, #markdown-output ol {
-    padding-left: 1.6em;
-    margin: 0.75em 0 1.1em;
-  }
+  #markdown-output ul, #markdown-output ol { padding-left: 1.6em; margin: 0.75em 0 1.1em; }
+  #markdown-output li { margin: 0.35em 0; color: #cbd5e1; }
+  #markdown-output li::marker { color: var(--accent); }
 
-  #markdown-output li {
-    margin: 0.35em 0;
-    color: #cbd5e1;
-  }
-
-  #markdown-output li::marker {
-    color: var(--accent);
-  }
-
-  #markdown-output table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 1.5em 0;
-    font-size: 14px;
-  }
+  #markdown-output table { width: 100%; border-collapse: collapse; margin: 1.5em 0; font-size: 14px; }
 
   #markdown-output th {
     background: var(--surface2);
@@ -496,36 +616,12 @@
     letter-spacing: 0.06em;
   }
 
-  #markdown-output td {
-    padding: 9px 14px;
-    border: 1px solid var(--border);
-    color: #94a3b8;
-  }
+  #markdown-output td { padding: 9px 14px; border: 1px solid var(--border); color: #94a3b8; }
+  #markdown-output tr:hover td { background: rgba(255,255,255,0.02); }
+  #markdown-output hr { border: none; border-top: 1px solid var(--border); margin: 2em 0; }
+  #markdown-output img { max-width: 100%; border-radius: 8px; margin: 1em 0; border: 1px solid var(--border); }
+  #markdown-output input[type="checkbox"] { accent-color: var(--accent); margin-right: 6px; }
 
-  #markdown-output tr:hover td {
-    background: rgba(255,255,255,0.02);
-  }
-
-  #markdown-output hr {
-    border: none;
-    border-top: 1px solid var(--border);
-    margin: 2em 0;
-  }
-
-  #markdown-output img {
-    max-width: 100%;
-    border-radius: 8px;
-    margin: 1em 0;
-    border: 1px solid var(--border);
-  }
-
-  /* Checkbox lists */
-  #markdown-output input[type="checkbox"] {
-    accent-color: var(--accent);
-    margin-right: 6px;
-  }
-
-  /* TOC progress */
   .progress-bar {
     position: fixed;
     top: 0; left: 0;
@@ -536,7 +632,6 @@
     box-shadow: 0 0 8px rgba(91,138,245,0.5);
   }
 
-  /* Stats bar */
   .stats-bar {
     display: flex;
     gap: 20px;
@@ -554,7 +649,6 @@
   .stat { display: flex; align-items: center; gap: 5px; }
   .stat-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
 
-  /* Notification */
   .toast {
     position: fixed;
     bottom: 24px;
@@ -573,28 +667,20 @@
     pointer-events: none;
   }
 
-  .toast.show {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  .toast.show { opacity: 1; transform: translateY(0); }
 
   #file-input { display: none; }
 
-  /* Empty state animation */
   @keyframes float {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-8px); }
   }
 
-  #drop-zone:not(.dragover) .drop-icon {
-    animation: float 3s ease-in-out infinite;
-  }
-
-  /* Responsive */
   @media (max-width: 600px) {
     header { padding: 14px 16px; }
     .content-wrapper { padding: 28px 20px; }
     #markdown-output h1 { font-size: 1.8em; }
+    .paste-actions { flex-direction: column; align-items: flex-start; }
   }
 </style>
 </head>
@@ -614,22 +700,53 @@
 </header>
 
 <main>
-  <!-- DROP ZONE -->
-  <div id="drop-zone" onclick="document.getElementById('file-input').click()">
-    <div class="drop-icon">◈</div>
-    <div class="drop-title">Glisse ton fichier ici</div>
-    <div class="drop-subtitle">
-      Dépose un fichier Markdown pour le lire<br>avec une mise en forme soignée
+  <!-- INPUT PANEL (drop + paste) -->
+  <div class="input-panel" id="input-panel">
+    <div class="tabs">
+      <button class="tab active" id="tab-drop" onclick="switchTab('drop')">⬆ glisser-déposer</button>
+      <button class="tab" id="tab-paste" onclick="switchTab('paste')">⌨ coller du markdown</button>
     </div>
-    <div class="drop-or"><span>ou</span></div>
-    <label class="browse-btn" onclick="event.stopPropagation(); document.getElementById('file-input').click()">
-      parcourir les fichiers
-    </label>
-    <div class="drop-formats">
-      <span class="format-tag">.md</span>
-      <span class="format-tag">.markdown</span>
-      <span class="format-tag">.mdown</span>
-      <span class="format-tag">.mkd</span>
+
+    <!-- TAB 1 : DROP -->
+    <div class="tab-content active" id="tc-drop">
+      <div id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div class="drop-icon">◈</div>
+        <div class="drop-title">Glisse ton fichier ici</div>
+        <div class="drop-subtitle">
+          Dépose un fichier Markdown pour le lire<br>avec une mise en forme soignée
+        </div>
+        <div class="drop-or"><span>ou</span></div>
+        <label class="browse-btn" onclick="event.stopPropagation(); document.getElementById('file-input').click()">
+          parcourir les fichiers
+        </label>
+        <div class="drop-formats">
+          <span class="format-tag">.md</span>
+          <span class="format-tag">.markdown</span>
+          <span class="format-tag">.mdown</span>
+          <span class="format-tag">.mkd</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2 : PASTE -->
+    <div class="tab-content" id="tc-paste">
+      <div id="paste-zone">
+        <textarea
+          id="md-input"
+          placeholder="# Colle ton Markdown ici&#10;&#10;Ou tape directement…&#10;&#10;**gras**, *italique*, `code`, > blockquote&#10;&#10;```js&#10;console.log('Hello world')&#10;```"
+          spellcheck="false"
+        ></textarea>
+        <div class="paste-actions">
+          <div style="display:flex; align-items:center; gap:16px;">
+            <span class="paste-hint"><kbd>Ctrl</kbd>+<kbd>V</kbd> pour coller · <kbd>Ctrl</kbd>+<kbd>↵</kbd> pour rendre</span>
+            <span class="char-count" id="char-count">0 car.</span>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" id="clear-btn" onclick="clearPaste()" style="display:none">effacer</button>
+            <button class="render-btn" id="render-btn" onclick="renderPaste()" disabled>rendre →</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -667,21 +784,18 @@ const reader = document.getElementById('reader');
 const fileInput = document.getElementById('file-input');
 const progressBar = document.getElementById('progress-bar');
 const contentWrapper = document.getElementById('content-wrapper');
+const mdInput = document.getElementById('md-input');
+const renderBtn = document.getElementById('render-btn');
+const clearBtn = document.getElementById('clear-btn');
+const charCount = document.getElementById('char-count');
 
-// Configure marked
-marked.setOptions({
-  breaks: true,
-  gfm: true,
-  tables: true,
-});
+marked.setOptions({ breaks: true, gfm: true });
 
-// Custom renderer
 const renderer = new marked.Renderer();
 renderer.code = (code, lang) => {
   const langAttr = lang ? ` data-lang="${lang}"` : '';
   return `<pre${langAttr}><code>${escapeHtml(code)}</code></pre>`;
 };
-
 marked.use({ renderer });
 
 function escapeHtml(str) {
@@ -699,7 +813,6 @@ function loadMarkdown(text, filename) {
   const output = document.getElementById('markdown-output');
   output.innerHTML = marked.parse(text);
 
-  // Stats
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   const lines = text.split('\n').length;
   const readTime = Math.max(1, Math.round(words / 200));
@@ -707,14 +820,12 @@ function loadMarkdown(text, filename) {
   document.getElementById('stat-lines').textContent = `${lines.toLocaleString('fr')} lignes`;
   document.getElementById('stat-time').textContent = `~${readTime} min de lecture`;
 
-  // File names
   document.getElementById('reader-file-name').textContent = filename;
   const hf = document.getElementById('header-file');
   hf.textContent = filename;
   hf.classList.add('active');
 
-  // Show/hide
-  dropZone.style.display = 'none';
+  document.getElementById('input-panel').style.display = 'none';
   reader.style.display = 'block';
   document.getElementById('new-file-btn').style.display = 'inline-flex';
 
@@ -722,7 +833,7 @@ function loadMarkdown(text, filename) {
 }
 
 function resetReader() {
-  dropZone.style.display = 'flex';
+  document.getElementById('input-panel').style.display = 'flex';
   reader.style.display = 'none';
   document.getElementById('new-file-btn').style.display = 'none';
   const hf = document.getElementById('header-file');
@@ -736,14 +847,50 @@ function readFile(file) {
   if (!file) return;
   const validExts = ['.md', '.markdown', '.mdown', '.mkd', '.txt'];
   const ext = '.' + file.name.split('.').pop().toLowerCase();
-  if (!validExts.includes(ext)) {
-    showToast('⚠ Format non supporté');
-    return;
-  }
+  if (!validExts.includes(ext)) { showToast('⚠ Format non supporté'); return; }
   const fr = new FileReader();
   fr.onload = e => loadMarkdown(e.target.result, file.name);
   fr.readAsText(file, 'UTF-8');
 }
+
+function renderPaste() {
+  const text = mdInput.value.trim();
+  if (!text) return;
+  loadMarkdown(text, 'collé depuis le presse-papiers');
+}
+
+function clearPaste() {
+  mdInput.value = '';
+  renderBtn.disabled = true;
+  clearBtn.style.display = 'none';
+  charCount.textContent = '0 car.';
+  mdInput.focus();
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-drop').classList.toggle('active', tab === 'drop');
+  document.getElementById('tab-paste').classList.toggle('active', tab === 'paste');
+  document.getElementById('tc-drop').classList.toggle('active', tab === 'drop');
+  document.getElementById('tc-paste').classList.toggle('active', tab === 'paste');
+  if (tab === 'paste') setTimeout(() => mdInput.focus(), 50);
+}
+
+// Textarea live updates
+mdInput.addEventListener('input', () => {
+  const len = mdInput.value.length;
+  const hasContent = mdInput.value.trim().length > 0;
+  charCount.textContent = len.toLocaleString('fr') + ' car.';
+  renderBtn.disabled = !hasContent;
+  clearBtn.style.display = hasContent ? 'inline-flex' : 'none';
+});
+
+// Ctrl+Enter to render
+mdInput.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+    e.preventDefault();
+    if (!renderBtn.disabled) renderPaste();
+  }
+});
 
 // Drag events
 dropZone.addEventListener('dragenter', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
@@ -754,37 +901,30 @@ dropZone.addEventListener('dragleave', e => {
 dropZone.addEventListener('drop', e => {
   e.preventDefault();
   dropZone.classList.remove('dragover');
-  const file = e.dataTransfer.files[0];
-  readFile(file);
+  readFile(e.dataTransfer.files[0]);
 });
 
-// Also accept drop on document
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => {
   if (reader.style.display === 'block') {
     e.preventDefault();
-    const file = e.dataTransfer.files[0];
-    if (file) readFile(file);
+    readFile(e.dataTransfer.files[0]);
   }
 });
 
-// File input
 fileInput.addEventListener('change', e => readFile(e.target.files[0]));
 
-// Scroll progress
 contentWrapper.addEventListener('scroll', () => {
   const el = contentWrapper;
   const pct = el.scrollTop / (el.scrollHeight - el.clientHeight) * 100;
   progressBar.style.width = pct + '%';
 });
 
-// Copy button
 document.getElementById('copy-btn').addEventListener('click', () => {
-  const text = document.getElementById('markdown-output').innerText;
-  navigator.clipboard.writeText(text).then(() => showToast('✓ Texte copié'));
+  navigator.clipboard.writeText(document.getElementById('markdown-output').innerText)
+    .then(() => showToast('✓ Texte copié'));
 });
 
-// Keyboard shortcut
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && reader.style.display === 'block') resetReader();
 });
